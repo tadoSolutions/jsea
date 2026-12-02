@@ -4220,6 +4220,7 @@ function tMenu() {
   var m = el('<div id="tmenu" class="tmenu" role="menu"><div class="who2"><b>' + h(G.T.name) + '</b><span>' + h(G.T.email || 'Trainer') + '</span></div>' +
     '<button role="menuitem" data-act="tSound">Notification tune <span class="pill' + (soundOn() ? ' on' : '') + '">' + (soundOn() ? 'On' : 'Off') + '</span></button>' +
     (G.T.slack ? '<button role="menuitem" data-act="tSlack">Slack messages <span class="pill on">' + ({ away: 'When away', always: 'Always', off: 'Off' }[G.T.slackPref || 'away']) + '</span></button>' : '') +
+    '<button role="menuitem" data-act="tGrapher">Results Grapher QR code</button>' +
     '<button role="menuitem" data-act="tPin">Change my PIN</button>' +
     '<button role="menuitem" data-act="tPendRefresh">Refresh</button>' +
     '<button role="menuitem" class="out" data-act="tLogout">Sign out</button>' +
@@ -4890,6 +4891,13 @@ function trainerClick(a, id, b) {
     };
   }
   else if (a === 'tClose') rpc('closeSession', { tt: G.tt, id: G.tSess.id, open: G.tSess.s.status !== 'open' }).then(function (r) { G.tSess.s = r.session; drawSession(); }, tFail);
+  else if (a === 'tGrapher') {
+    var gu = 'https://tadosolutions.github.io/results-grapher/';
+    var gp = el('<div class="proj"><div class="x" style="display:flex;gap:8px"><button class="btn ghost" data-copy>Copy link</button><button class="btn ghost" data-x>Close</button></div><div class="qr">' + qrSvg(gu) + '</div><div><h1>Results Grapher</h1><p>Turn your practical results table into the graph your assessment asks for.</p><p><b>1.</b> Scan the QR code with your phone camera</p><p><b>2.</b> On a laptop, open this link:</p><div class="big" style="font-size:3vw;letter-spacing:.01em">' + h('tadosolutions.github.io/') + '<wbr>' + h('results-grapher') + '</div><p><b>3.</b> Choose your assessment, then photograph, paste or type your results table</p></div></div>');
+    gp.querySelector('[data-x]').onclick = function () { gp.remove(); };
+    gp.querySelector('[data-copy]').onclick = function () { var cb = this; (navigator.clipboard ? navigator.clipboard.writeText(gu) : Promise.reject()).then(function () { cb.textContent = 'Link copied'; }, function () { cb.textContent = gu; }); };
+    document.body.appendChild(gp);
+  }
   else if (a === 'tProj') {
     var s = G.tSess.s, p = el('<div class="proj"><button class="btn ghost x" data-x>Close</button><div class="qr">' + qrSvg(joinUrl(s)) + '</div><div><h1>' + h(s.unit + ' ' + s.assess) + '</h1><p>' + h(s.unitTitle || '') + '</p><p>' + h(s.task) + '</p><p><b>1.</b> Scan the QR code with your phone camera</p><p><b>2.</b> Enter your name, student ID and email</p><p><b>3.</b> Work on your own, or start / join a work crew</p><p style="margin-top:1.2em">No camera? Open the link from your trainer and enter:</p><div class="big">' + h(s.code) + '</div></div></div>');
     p.querySelector('[data-x]').onclick = function () { p.remove(); }; document.body.appendChild(p);

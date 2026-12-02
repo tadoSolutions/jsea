@@ -4529,7 +4529,11 @@ function sessionBulk(k, picked) {
 function tHome() {
   tPendStart();
   G.tPoll = null; G.tSess = null; if (G.TL) G.TL.close();
-  var cat = G.T.catalogue.filter(function (c) { return c.unit !== 'GENERIC'; }), gen = G.T.catalogue.filter(function (c) { return c.unit === 'GENERIC'; })[0] || { steps: [] };
+  /* The catalogue as it was when this screen was drawn. A kept-signed-in browser refreshes G.T in the background
+     (tRefreshMe), which swaps in a new catalogue array; the assessment list must keep using this one, or every
+     assessment resolves to "none" and its task description and job steps are lost. */
+  var all = G.T.catalogue || [];
+  var cat = all.filter(function (c) { return c.unit !== 'GENERIC'; }), gen = all.filter(function (c) { return c.unit === 'GENERIC'; })[0] || { steps: [] };
   /* Unit list = the UEE Unit Register, grouped by delivery block, plus any catalogue unit that is not in the register. */
   var units = (G.T.units || []).slice(), known = {}; units.forEach(function (u) { known[u.code] = u; });
   cat.forEach(function (c) { if (!known[c.unit]) { known[c.unit] = { code: c.unit, title: '', block: 'Not in the Unit Register' }; units.push(known[c.unit]); } });
@@ -4564,11 +4568,11 @@ function tHome() {
     if (u) cp.unitBlock(u.block);
     document.getElementById('sut').hidden = !su.value;
     document.getElementById('suh').textContent = u ? [u.essential, u.qual].filter(Boolean).join(' · ') + (has[su.value] ? '' : (u.essential || u.qual ? ' · ' : '') + '* no job steps stored for this unit yet, so the standard steps are used') : su.value ? 'Not in the Unit Register, so the standard job steps are used.' : 'Its assessments and job steps appear once you choose the unit.';
-    st.innerHTML = list.map(function (c) { return '<option value="' + G.T.catalogue.indexOf(c) + '">' + h(c.assess + ' – ' + c.task) + '</option>'; }).join('') + '<option value="-1">' + (list.length ? 'Another assessment (standard steps)' : 'Standard steps (enter the assessment below)') + '</option>';
+    st.innerHTML = list.map(function (c) { return '<option value="' + all.indexOf(c) + '">' + h(c.assess + ' – ' + c.task) + '</option>'; }).join('') + '<option value="-1">' + (list.length ? 'Another assessment (standard steps)' : 'Standard steps (enter the assessment below)') + '</option>';
     entry();
   }
   function entry() {
-    var c = G.T.catalogue[+st.value], blank = !c; if (blank) c = gen;
+    var c = all[+st.value], blank = !c; if (blank) c = gen;
     G.tEntry = { blank: blank, c: c };
     if (!su.value) { document.getElementById('sx').innerHTML = ''; document.getElementById('sjs').innerHTML = ''; other(); return; }
     document.getElementById('sx').innerHTML = (blank ? '<div class="grid2"><div><label for="xa">Assessment</label><input type="text" id="xa" placeholder="Assessment 2"></div><div><label for="xt">Task or part (optional)</label><input type="text" id="xt" placeholder="Part 1 - …"></div></div>' : '') +

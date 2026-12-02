@@ -4893,9 +4893,8 @@ function trainerClick(a, id, b) {
   else if (a === 'tClose') rpc('closeSession', { tt: G.tt, id: G.tSess.id, open: G.tSess.s.status !== 'open' }).then(function (r) { G.tSess.s = r.session; drawSession(); }, tFail);
   else if (a === 'tGrapher') {
     var gu = 'https://tadosolutions.github.io/results-grapher/';
-    var gp = el('<div class="proj"><div class="x" style="display:flex;gap:8px"><button class="btn ghost" data-copy>Copy link</button><button class="btn ghost" data-x>Close</button></div><div class="qr">' + qrSvg(gu) + '</div><div><h1>Results Grapher</h1><p>Turn your practical results table into the graph your assessment asks for.</p><p><b>1.</b> Scan the QR code with your phone camera</p><p><b>2.</b> On a laptop, open this link:</p><div class="big" style="font-size:3vw;letter-spacing:.01em">' + h('tadosolutions.github.io/') + '<wbr>' + h('results-grapher') + '</div><p><b>3.</b> Choose your assessment, then photograph, paste or type your results table</p></div></div>');
+    var gp = el('<div class="proj"><div class="x" style="display:flex;gap:8px"><a class="btn ghost" href="' + gu + '" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Open in new tab</a><button class="btn ghost" data-x>Close</button></div><div class="qr">' + qrSvg(gu) + '</div><div><h1>Results Grapher</h1><p>Turn your practical results table into the graph your assessment asks for.</p><p><b>1.</b> Scan the QR code with your phone camera</p><p><b>2.</b> On a laptop, open this link:</p><div class="big" style="font-size:3vw;letter-spacing:.01em">' + h('tadosolutions.github.io/') + '<wbr>' + h('results-grapher') + '</div><p><b>3.</b> Choose your assessment, then photograph, paste or type your results table</p></div></div>');
     gp.querySelector('[data-x]').onclick = function () { gp.remove(); };
-    gp.querySelector('[data-copy]').onclick = function () { var cb = this; (navigator.clipboard ? navigator.clipboard.writeText(gu) : Promise.reject()).then(function () { cb.textContent = 'Link copied'; }, function () { cb.textContent = gu; }); };
     document.body.appendChild(gp);
   }
   else if (a === 'tProj') {

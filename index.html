@@ -4515,7 +4515,7 @@ function sessionList(list) {
     (rows.length ? '<button type="button" class="btn ghost" data-sel="toggle" style="padding:6px 12px;font-size:13px;flex:none">' + (sel.on ? 'Done' : 'Select') + '</button>' : '') + '</p>' +
     (sel.on ? '<div class="selbar"><b>' + (picked.length ? picked.length + ' selected' : 'Tap sessions to select them') + '</b>' +
       '<button type="button" class="btn ghost" data-sel="all">' + (picked.length === rows.length ? 'Clear' : 'Select all ' + rows.length) + '</button>' +
-      (picked.length ? (f.s === 'arch' ? '<button type="button" class="btn ghost" data-sel="restore">Restore</button>' : '<button type="button" class="btn ghost" data-sel="archive">Archive</button>') +
+      (picked.length ? (f.s === 'arch' ? '<button type="button" class="btn ghost" data-sel="restore">Restore</button>' : (picked.some(function (s) { return s.status === 'open'; }) ? '<button type="button" class="btn ghost" data-sel="close">Close</button>' : '') + '<button type="button" class="btn ghost" data-sel="archive">Archive</button>') +
         '<button type="button" class="btn ghost danger" data-sel="delete">Delete</button>' : '') + '</div>' : '') + body;
   box.querySelector('[data-f=t]').value = f.t; box.querySelector('[data-f=g]').value = f.g;
   box.querySelector('[data-f=t]').onchange = function () { f.t = this.value; sessionList(list); };
@@ -4533,13 +4533,27 @@ function sessionList(list) {
     sessionBulk(k, picked);
   };
 }
-/** Archive, restore or delete the selected sessions. */
+/** Close, archive, restore or delete the selected sessions. */
 function sessionBulk(k, picked) {
   var ids = picked.map(function (s) { return s.id; }), n = ids.length, one = n === 1, word = n + ' session' + (one ? '' : 's');
   var open = picked.filter(function (s) { return s.status === 'open'; }).length, others = picked.filter(function (s) { return s.trainer !== G.T.name; }).length;
   var whose = others ? '\n\n' + others + ' of ' + (one ? 'it' : 'them') + (others === 1 ? ' belongs' : ' belong') + ' to another trainer.' : '';
   function done(msg) { G.sel = { on: false, ids: {} }; G.tList = null; toast(msg); tHome(); }
   function oldScript(e) { if (/Unknown action|Session not found/i.test(e.message)) toast('This needs the updated Apps Script. Deploy the new version first.', 'err', 8000); else tFail(e); }
+  if (k === 'close') {
+    /* closeSession takes one session at a time, so the open ones are closed one after another (the server locks each write). */
+    var shut = picked.filter(function (s) { return s.status === 'open'; }), ns = shut.length, sw = ns + ' session' + (ns === 1 ? '' : 's');
+    if (!ns) return toast(one ? 'This session is already closed.' : 'These sessions are already closed.');
+    var mine = shut.filter(function (s) { return s.trainer !== G.T.name; }).length;
+    return confirm2('Close ' + sw + '?\n\nStudents can no longer join ' + (ns === 1 ? 'it' : 'them') + '. Crews already in ' + (ns === 1 ? 'it' : 'them') + ' keep working, and you can reopen ' + (ns === 1 ? 'it' : 'them') + ' at any time.' +
+      (ns < n ? '\n\n' + (n - ns) + ' of the selected ' + (n - ns === 1 ? 'is' : 'are') + ' already closed and ' + (n - ns === 1 ? 'is' : 'are') + ' left as ' + (n - ns === 1 ? 'it is' : 'they are') + '.' : '') +
+      (mine ? '\n\n' + mine + ' of ' + (ns === 1 ? 'it' : 'them') + (mine === 1 ? ' belongs' : ' belong') + ' to another trainer.' : ''), 'Close').then(function () {
+      var ok = 0;
+      return shut.reduce(function (q, s) { return q.then(function () { return rpc('closeSession', { tt: G.tt, id: s.id, open: false }).then(function () { ok++; }); }); }, Promise.resolve())
+        .then(function () { done(sw + ' closed. Students can no longer join.'); },
+          function (e) { if (ok) { G.sel = { on: false, ids: {} }; G.tList = null; tHome(); toast(ok + ' of ' + ns + ' closed. ' + e.message, 'err', 8000); } else tFail(e); });
+    });
+  }
   if (k === 'archive')
     return confirm2('Archive ' + word + '?\n\n' + (one ? 'It moves' : 'They move') + ' out of the session list to Archived. Nothing is deleted, and you can restore ' + (one ? 'it' : 'them') + ' at any time.' +
       (open ? '\n\n' + open + ' of ' + (one ? 'it is' : 'them ' + (open === 1 ? 'is' : 'are')) + ' open. Archiving closes ' + (open === 1 ? 'it' : 'them') + ', so students can no longer join.' : '') + whose, 'Archive').then(function () {
